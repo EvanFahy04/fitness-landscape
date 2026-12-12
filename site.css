@@ -88,3 +88,23 @@ footer{border-top:1px solid var(--rule);color:var(--mute);font-size:14px}
 .cite{font:14px/1.5 'Instrument Sans',system-ui,sans-serif;color:var(--mute);overflow-wrap:anywhere}
 @media(max-width:760px){.paper{grid-template-columns:60px minmax(0,1fr)}.paper .meta{grid-column:2}.num{font-size:30px}.two{grid-template-columns:minmax(0,1fr);gap:28px}.nav{top:auto;bottom:48px;right:auto;left:max(5vw,16px)}.legend{left:max(5vw,16px);right:auto;bottom:16px}.scale{display:none}.read{font-size:17px}}
 @media print{.bar,footer,.actions{display:none}body{background:#fff;color:#000}.read{color:#000;max-width:none;font-size:11pt}.read h1,.read h2,.read h3{color:#000}.read blockquote{background:none;color:#000}.read figure{break-inside:avoid;box-shadow:none}.band{padding:0}}
+/* paper page: neural elements */
+.phero{position:relative;min-height:clamp(320px,46vh,440px);display:flex;align-items:flex-end;background:radial-gradient(110% 90% at 80% 50%,#141826 0%,var(--bg) 70%);border-bottom:1px solid var(--rule);overflow:hidden}
+.phero canvas{position:absolute;inset:0;width:100%;height:100%}
+.phero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,8,12,.92) 0%,rgba(7,8,12,.72) 45%,rgba(7,8,12,0) 75%);pointer-events:none}
+.phero-in{position:relative;z-index:1;width:100%;max-width:1240px;margin:0 auto;padding:clamp(28px,5vw,56px) max(5vw,16px,env(safe-area-inset-left,0px)) clamp(24px,4vw,44px)}
+.phero h1{font-size:clamp(30px,4.6vw,52px);line-height:1.06;letter-spacing:-.025em;margin:8px 0 14px;max-width:20ch;font-weight:700}
+.phero .byline{margin-bottom:18px}
+.read h2{position:relative;padding-left:26px}
+.read h2::before{content:"";position:absolute;left:0;top:.42em;width:11px;height:11px;border-radius:50%;background:var(--mag);box-shadow:0 0 0 3px rgba(255,79,178,.18),0 0 16px var(--mag)}
+.read h2::after{content:"";position:absolute;left:5px;top:calc(.42em + 14px);width:1px;height:1.4em;background:linear-gradient(var(--mag),transparent)}
+.read h3::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--cyan);margin:0 10px 3px 0;box-shadow:0 0 8px rgba(70,217,255,.5)}
+.read hr{border:0;height:24px;margin:2.5em 0 1em;background:radial-gradient(circle at 50% 50%,var(--mag) 0 4px,transparent 5px),linear-gradient(90deg,transparent,var(--rule) 30%,var(--rule) 70%,transparent) center/100% 1px no-repeat}
+.axon{position:fixed;z-index:5;left:max(18px,calc((100vw - 740px)/2 - 64px));top:22vh;height:56vh;width:2px;background:linear-gradient(var(--rule),var(--rule));border-radius:2px}
+.axon::before{content:"";position:absolute;left:0;top:0;width:2px;height:calc(var(--p,0)*100%);background:linear-gradient(var(--cyan),var(--mag));box-shadow:0 0 10px rgba(255,79,178,.6)}
+.axon i{position:absolute;left:50%;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,79,178,.35),0 0 18px var(--mag)}
+footer{position:relative;overflow:hidden}
+.foot-field{position:absolute;inset:0;width:100%;height:100%;opacity:.55;pointer-events:none}
+footer .wrap{position:relative}
+@media(max-width:1000px){.axon{display:none}}
+@media print{.phero canvas,.phero::after,.axon,.foot-field{display:none}.phero{background:none;min-height:0;border:0}.phero h1{color:#000}.read h2::before,.read h2::after,.read h3::before{display:none}.read h2{padding-left:0}}
