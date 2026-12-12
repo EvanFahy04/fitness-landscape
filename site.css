@@ -108,3 +108,5 @@ footer{position:relative;overflow:hidden}
 footer .wrap{position:relative}
 @media(max-width:1000px){.axon{display:none}}
 @media print{.phero canvas,.phero::after,.axon,.foot-field{display:none}.phero{background:none;min-height:0;border:0}.phero h1{color:#000}.read h2::before,.read h2::after,.read h3::before{display:none}.read h2{padding-left:0}}
+.axon{opacity:0;transition:opacity .3s}
+.axon.on{opacity:1}

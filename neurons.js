@@ -56,6 +56,7 @@ if (axon) {
     const p = Math.min(1, Math.max(0, -r.top / Math.max(total, 1)));
     spike.style.top = (p * 100).toFixed(2) + '%';
     axon.style.setProperty('--p', p.toFixed(3));
+    axon.classList.toggle('on', r.top < innerHeight * 0.35);
   };
   addEventListener('scroll', update, {passive: true});
   addEventListener('resize', update);
