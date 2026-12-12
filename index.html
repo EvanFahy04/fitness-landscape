@@ -4,35 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fitness Landscape · working papers on AI alignment</title>
-<meta name="description" content="Working papers on AI alignment, read through evolution and selection. By Evan Fahy.">
+<meta name="description" content="Working papers on AI alignment, read through evolution, selection and the brain. By Evan Fahy.">
+<meta name="theme-color" content="#07080c">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Fitness Landscape">
-<meta property="og:description" content="Working papers on AI alignment, read through evolution and selection. By Evan Fahy.">
+<meta property="og:description" content="Working papers on AI alignment, read through evolution, selection and the brain. By Evan Fahy.">
 <meta property="og:url" content="https://fitness-landscape.vercel.app/">
 <meta property="og:image" content="https://fitness-landscape.vercel.app/papers/limbic-layer/img/figure-4.webp">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Fitness Landscape">
-<meta name="twitter:description" content="Working papers on AI alignment, read through evolution and selection. By Evan Fahy.">
+<meta name="twitter:description" content="Working papers on AI alignment, read through evolution, selection and the brain. By Evan Fahy.">
 <meta name="twitter:image" content="https://fitness-landscape.vercel.app/papers/limbic-layer/img/figure-4.webp">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-<header class="band">
-  <div class="wrap top">
-    <div>
-      <h1>Fitness Landscape</h1>
-      <p class="lede">Working papers on AI alignment, read through evolution and selection. By Evan Fahy.</p>
-    </div>
-    <nav aria-label="Sections"><a href="#papers">Papers</a><a href="#pipeline">Pipeline</a><a href="#essays">Essays</a><a href="#about">About</a></nav>
+<section class="scope" id="scope" aria-label="Papers drawn as a circuit of neurons">
+  <canvas id="still" aria-hidden="true"></canvas>
+  <canvas id="live" aria-hidden="true"></canvas>
+  <div class="title">
+    <h1>Fitness Landscape</h1>
+    <p>Working papers on AI alignment, read through evolution, selection and the brain. By Evan Fahy.</p>
   </div>
-</header>
-
-<section class="chart" aria-label="Chart of papers">
-  <div class="fig" id="fig"></div>
-  <div class="legend"><span><i class="dot"></i>Draft published</span><span><i class="dot open"></i>In the pipeline</span></div>
+  <nav class="nav" aria-label="Sections"><a href="#papers">Papers</a><a href="#pipeline">Pipeline</a><a href="#essays">Essays</a><a href="#about">About</a></nav>
+  <div id="labels"></div>
+  <div class="scale"><i></i>one paper</div>
+  <div class="legend"><span><i class="dot"></i>Firing: draft published</span><span><i class="dot open"></i>Resting: in the pipeline</span></div>
 </section>
 
 <main>
@@ -79,20 +78,20 @@
 {
 const papers = [
   {n:'001', status:'Working draft', planned:false, title:'A Limbic Layer for Language Models: Concept-Level Guardrails Beneath the Reasoning Layer', date:'12 Dec 2026', version:'v0.1', kind:'Hypothesis paper',
-   summary:'A guardrail built like the brain’s limbic system: a separate network that judges whole-sentence meaning, not tokens, and vetoes without arguing. The central claim is that real harmful detail cannot hide inside a fictional frame, because the sentences that carry it land in the same region of concept space. Includes a threat model with ten failure modes and laptop-scale experiments that could prove it wrong.',
-   tags:['guardrails','concept space','jailbreaks'], link:'/papers/limbic-layer/', x:.30, y:.52, label:'001 Limbic layer'},
+   summary:'If a frontier model is the prefrontal cortex, where is the limbic system? A separate layer beneath the reasoning that maps whole sentences onto concept directions and vetoes on position, without arguing. The central claim is that real harmful detail cannot hide inside a fictional frame, because the sentences that carry it land in the same region of concept space. Includes a threat model and laptop-scale experiments that could prove it wrong.',
+   tags:['guardrails','concept space','jailbreaks'], link:'/papers/limbic-layer/', x:.40, y:.68, label:'001 Limbic layer'},
   {n:'002', status:'Experiment planned', planned:true, title:'A Moral Immune System: Negatively Selected Value Monitors', kind:'From IDEA-008',
    summary:'Many small monitors, each tuned to one value and pruned on harmless inputs the way the thymus deletes self-reactive cells. Tests whether diversity beats a single large classifier on catch rate, false refusals and evasion.',
-   tags:['monitoring','immune systems'], x:.52, y:.34, label:'002 Immune system'},
+   tags:['monitoring','immune systems'], x:.62, y:.44, label:'002 Immune system'},
   {n:'003', status:'Experiment planned', planned:true, title:'Selection Under a Blind-Spot Evaluator', kind:'From IDEA-001',
    summary:'Evolve tiny agents against an evaluator with one deliberate blind spot, and measure how fast behaviour diverges where nobody is watching, and which fixes delay it: energy budgets, early honesty, group fitness.',
-   tags:['selection','deception','gridworld'], x:.70, y:.60, label:'003 Blind spot'},
+   tags:['selection','deception','gridworld'], x:.76, y:.74, label:'003 Blind spot'},
   {n:'004', status:'Pilot built', planned:true, title:'A Living Public Dataset of What People Want AI to Do', kind:'From IDEA-009',
    summary:'A multilingual survey where the public proposes and votes in the questions, used as a held-out test that models are scored against rather than trained on.',
-   tags:['outer alignment','public input'], x:.12, y:.30, label:'004 Public values'},
+   tags:['outer alignment','public input'], x:.17, y:.62, label:'004 Public values'},
   {n:'005', status:'Experiment planned', planned:true, title:'Red Lineages: Biomarkers of Evolved Misalignment', kind:'From IDEA-004',
    summary:'Select small networks for misbehaviour on purpose, find the internal change that comes before it, then look for that signature in honest lineages as an early warning.',
-   tags:['model organisms','interpretability'], x:.88, y:.32, label:'005 Red lineage'}
+   tags:['model organisms','interpretability'], x:.89, y:.38, label:'005 Red lineage'}
 ];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const row = p => `<article class="paper${p.planned ? ' planned' : ''}">
@@ -105,41 +104,101 @@ const row = p => `<article class="paper${p.planned ? ' planned' : ''}">
 document.getElementById('published').innerHTML = papers.filter(p => !p.planned).map(row).join('');
 document.getElementById('planned').innerHTML = papers.filter(p => p.planned).map(row).join('');
 
-const s = document.getElementById('fig');
-let seed = 7;
+const scope = document.getElementById('scope'), still = document.getElementById('still'), live = document.getElementById('live'), labels = document.getElementById('labels');
+const MAG = '255,79,178', CYAN = '70,217,255', CHANNELS = ['70,217,255', '184,255,74', '255,179,71', '255,79,178', '157,123,255'];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let axons = [], pulses = [], W = 0, H = 0, dpr = 1, raf = 0;
+let seed = 1;
 const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-const shapes = papers.map(() => ({a: rnd() * 6.28, b: rnd() * 6.28, k: 0.8 + rnd() * 0.5}));
-const blob = (cx, cy, r, sh) => {
-  let d = '';
-  for (let i = 0; i <= 48; i++) {
-    const t = i / 48 * 6.2832;
-    const rr = r * (1 + 0.14 * Math.sin(3 * t + sh.a) + 0.07 * Math.sin(5 * t + sh.b));
-    d += (i ? 'L' : 'M') + (cx + rr * Math.cos(t) * 1.35).toFixed(1) + ' ' + (cy + rr * Math.sin(t)).toFixed(1);
+const between = (a, b) => a + (b - a) * rnd();
+
+function branch(ctx, x, y, ang, len, w, depth, col, alpha) {
+  const ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len;
+  const bend = between(-0.35, 0.35) * len;
+  const cx = (x + ex) / 2 - Math.sin(ang) * bend, cy = (y + ey) / 2 + Math.cos(ang) * bend;
+  ctx.strokeStyle = `rgba(${col},${alpha})`;
+  ctx.lineWidth = w;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(cx, cy, ex, ey); ctx.stroke();
+  if (depth >= 4 || len < 6) return;
+  const kids = depth < 2 ? 2 : (rnd() < 0.55 ? 2 : 1);
+  for (let k = 0; k < kids; k++) {
+    const spread = kids === 1 ? between(-0.3, 0.3) : (k ? 1 : -1) * between(0.25, 0.6);
+    branch(ctx, ex, ey, ang + spread, len * between(0.58, 0.8), Math.max(w * 0.62, 0.35), depth + 1, col, alpha * 0.92);
   }
-  return d + 'Z';
-};
-const draw = () => {
-  const W = s.clientWidth, H = s.clientHeight, R = Math.min(H * 0.22, W * 0.07);
+}
+function neuron(ctx, x, y, s, col, alpha, glow) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  if (glow) { ctx.shadowColor = `rgba(${col},0.9)`; ctx.shadowBlur = 14 * s; }
+  const arms = 5 + Math.floor(rnd() * 3);
+  for (let i = 0; i < arms; i++) branch(ctx, x, y, (i / arms) * 6.283 + between(-0.4, 0.4), between(26, 46) * s, 2.4 * s, 0, col, alpha);
+  const r = 6 * s, g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r * 1.6);
+  g.addColorStop(0, `rgba(255,255,255,${Math.min(1, alpha + 0.2)})`);
+  g.addColorStop(0.35, `rgba(${col},${alpha})`);
+  g.addColorStop(1, `rgba(${col},0)`);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r * 1.6, 0, 6.283); ctx.fill();
+  ctx.restore();
+}
+function curve(a, b) {
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y;
+  return {a, b, c: {x: mx - dy * 0.25, y: my + dx * 0.25}};
+}
+const at = (k, t) => ({x: (1 - t) * (1 - t) * k.a.x + 2 * (1 - t) * t * k.c.x + t * t * k.b.x, y: (1 - t) * (1 - t) * k.a.y + 2 * (1 - t) * t * k.c.y + t * t * k.b.y});
+
+function draw() {
+  W = scope.clientWidth; H = scope.clientHeight; dpr = Math.min(window.devicePixelRatio || 1, 2);
+  [still, live].forEach(c => { c.width = W * dpr; c.height = H * dpr; });
+  const ctx = still.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  seed = 20261212;
+  const small = W < 600, s = small ? 0.75 : 1;
+  const count = Math.round(W * H / (small ? 16000 : 22000));
+  for (let i = 0; i < count; i++) {
+    const col = CHANNELS.at(Math.floor(rnd() * CHANNELS.length));
+    neuron(ctx, between(-20, W + 20), between(-20, H + 20), between(0.45, 0.95) * s, col, between(0.12, 0.32), false);
+  }
   const pts = papers.map(p => ({x: p.x * W, y: p.y * H, p}));
-  let out = '';
-  pts.forEach((q, i) => {
-    const sh = shapes.at(i), size = R * sh.k;
-    out += `<path d="${blob(q.x, q.y, size, sh)}" fill="var(--land)" stroke="var(--contour)" stroke-width="1.5"/>`;
-    for (let r = 0.72; r > 0.15; r -= 0.2) out += `<path d="${blob(q.x, q.y, size * r, sh)}" fill="none" stroke="var(--contour)" stroke-width="1" opacity=".7"/>`;
+  axons = [3, 0, 1, 2, 4].slice(1).map((idx, j) => curve(pts.at([3, 0, 1, 2, 4].at(j)), pts.at(idx)));
+  ctx.save();
+  ctx.lineCap = 'round';
+  axons.forEach(k => {
+    const grad = ctx.createLinearGradient(k.a.x, k.a.y, k.b.x, k.b.y);
+    grad.addColorStop(0, `rgba(${k.a.p.planned ? CYAN : MAG},0.55)`);
+    grad.addColorStop(1, `rgba(${k.b.p.planned ? CYAN : MAG},0.55)`);
+    ctx.strokeStyle = grad; ctx.lineWidth = 1.4 * s;
+    ctx.beginPath(); ctx.moveTo(k.a.x, k.a.y); ctx.quadraticCurveTo(k.c.x, k.c.y, k.b.x, k.b.y); ctx.stroke();
   });
-  let route = '';
-  [3, 0, 1, 2, 4].forEach((idx, j) => { const q = pts.at(idx); route += (j ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1); });
-  out += `<path d="${route}" fill="none" stroke="var(--route)" stroke-width="1.75" stroke-dasharray="6 6" opacity=".75"/>`;
-  pts.forEach(q => {
-    const pub = !q.p.planned;
-    const mark = pub ? `<circle cx="${q.x}" cy="${q.y}" r="7" fill="var(--route)"/>` : `<circle cx="${q.x}" cy="${q.y}" r="6" fill="var(--land)" stroke="var(--contour)" stroke-width="2.5"/>`;
-    const lab = `<text x="${q.x}" y="${q.y - 14}" text-anchor="middle">${esc(W < 520 ? q.p.n : q.p.label)}</text>`;
-    out += q.p.link ? `<a href="${esc(q.p.link)}">${mark}${lab}</a>` : mark + lab;
+  ctx.restore();
+  pts.forEach(q => neuron(ctx, q.x, q.y, (q.p.planned ? 1.25 : 1.7) * s, q.p.planned ? CYAN : MAG, q.p.planned ? 0.75 : 1, true));
+  labels.innerHTML = pts.map(q => {
+    const txt = esc(small ? q.p.n : q.p.label), cls = q.p.planned ? 'label rest' : 'label fire', pos = `left:${q.x.toFixed(0)}px;top:${(q.y - 10 * s).toFixed(0)}px`;
+    return q.p.link ? `<a class="${cls}" style="${pos}" href="${esc(q.p.link)}">${txt}</a>` : `<span class="${cls}" style="${pos}">${txt}</span>`;
+  }).join('');
+  pulses = axons.map((k, i) => ({k, t: i / axons.length, v: 0.0035 + 0.0012 * i}));
+  if (reduce) frame(true);
+}
+function frame(once) {
+  const ctx = live.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  pulses.forEach(p => {
+    if (!once) p.t = (p.t + p.v) % 1;
+    for (let tail = 0; tail < 6; tail++) {
+      const q = at(p.k, Math.max(0, p.t - tail * 0.012)), r = 3.2 - tail * 0.45;
+      ctx.fillStyle = `rgba(255,255,255,${0.9 - tail * 0.14})`;
+      ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(r, 0.6), 0, 6.283); ctx.fill();
+    }
+    const h = at(p.k, p.t), g = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, 16);
+    g.addColorStop(0, 'rgba(255,79,178,0.55)'); g.addColorStop(1, 'rgba(255,79,178,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h.x, h.y, 16, 0, 6.283); ctx.fill();
   });
-  s.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chart of papers drawn as islands">${out}</svg>`;
-};
-const ro = new ResizeObserver(draw);
-ro.observe(s);
+  if (!once && !reduce) raf = requestAnimationFrame(() => frame(false));
+}
+const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); draw(); if (!reduce) frame(false); });
+ro.observe(scope);
+document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden && !reduce) frame(false); });
 }
 </script>
 </body>
