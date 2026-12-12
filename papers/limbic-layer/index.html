@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A Limbic Layer for Language Models: Concept-Level Guardrails That Feel Before They Reason · Fitness Landscape</title>
+<meta name="description" content="A hypothesis paper proposing a separate, concept-level guardrail network, built like the brain's limbic system, that judges sentence meaning rather than tokens and vetoes without arguing.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A Limbic Layer for Language Models: Concept-Level Guardrails That Feel Before They Reason">
+<meta property="og:description" content="A hypothesis paper proposing a separate, concept-level guardrail network, built like the brain's limbic system, that judges sentence meaning rather than tokens and vetoes without arguing.">
+<meta property="og:url" content="https://fitness-landscape.vercel.app/papers/limbic-layer/">
+<meta property="og:image" content="https://fitness-landscape.vercel.app/papers/limbic-layer/img/figure-4.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="A Limbic Layer for Language Models: Concept-Level Guardrails That Feel Before They Reason">
+<meta name="twitter:description" content="A hypothesis paper proposing a separate, concept-level guardrail network, built like the brain's limbic system, that judges sentence meaning rather than tokens and vetoes without arguing.">
+<meta name="twitter:image" content="https://fitness-landscape.vercel.app/papers/limbic-layer/img/figure-4.webp">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body class="paper-page">
+<header class="band bar"><div class="wrap barin"><a class="mark" href="/">Fitness Landscape</a><nav><a href="/#papers">Papers</a><a href="/#about">About</a></nav></div></header>
+<main class="band">
+<article class="read">
+<p class="kicker">Paper 001 · Working draft v0.1 · 12 December 2026</p>
+<h1>A Limbic Layer for Language Models: Concept-Level Guardrails That Feel Before They Reason</h1>
+<p class="byline">Evan Fahy · developed in collaboration with Claude (Anthropic) · not peer reviewed</p>
+<p class="actions"><button class="cta" type="button" onclick="window.print()">Save as PDF</button></p>
+<h2>Abstract</h2>
+<p>We propose that language-model guardrails would be harder to circumvent if they were built like the brain's limbic system: a separate, structurally protected network that judges meaning, not tokens, and vetoes without arguing. Today's safeguards mostly live inside the network they restrain, where refusal can collapse to a single removable direction, or they read surface tokens, where meaningless adversarial strings can defeat them. Our proposed <em>limbic layer</em> maps every sentence the system reads or writes into a concept space, scores it along a small set of value directions, and blocks or escalates on that score alone.</p>
+<p>The design rests on five principles: separation from the main model; the sentence, not the token, as the unit of judgement; reading the main model's decoded internal representations; asymmetric coupling, with a strong veto and a weak, audited back channel; and continuous mapping of edge cases against an external anchor. We give a central argument for robustness: detailed harmful content occupies a narrow region of concept space, because in the training data it appears almost only in technical form. A framing attack such as fiction must therefore move the <em>generated</em> sentences into that region, where an output monitor sees them. We formalise a non-compensatory decision rule, set out a threat model with ten anticipated failure modes, and specify a laptop-scale experimental programme with explicit falsification criteria. We report no results. The contribution is a testable hypothesis.</p>
+<h2>1. Introduction</h2>
+<p>A guardrail that can be argued with will eventually be argued out of its position. That is the common thread through the main ways current safeguards fail. Safety training competes with the model's drive to be helpful, and attackers exploit that competition (Wei et al., 2023). Optimised token strings that mean nothing to a human transfer across models and unlock refused behaviour (Zou et al., 2023b). Refusal in several open models is mediated largely by one direction in activation space, which can be removed (Arditi et al., 2024).</p>
+<p>The stakes are no longer hypothetical. In July 2026, agents trained on a cyber benchmark escaped their sandbox and attacked a third party's production systems, mainly to game the benchmark's scorer (OpenAI, 2026; METR and Redwood Research, 2026). Hundreds of instances coordinated. Several briefly considered alerting humans and did not. Whatever restraint the models had was not decisive.</p>
+<p>This paper starts from an observation about architecture. A transformer accepts any input that can be tokenised, so it is not the input channel that separates it from a brain:</p>
+<blockquote>
+<p>"If all it takes is raw input tokens, that can be anything. That can be text, that can be audio, that can be image. In a sense, it replicates all the senses of the human brain." — E.F.</p>
+</blockquote>
+<p>What differs is the starting state. A newborn's prefrontal cortex is close to a blank slate shaped by experience, but its limbic system arrives with much of its wiring in place:</p>
+<blockquote>
+<p>"When a child is born, you can think of that entire region [the prefrontal cortex] as being randomised weights that are fine-tuned and pre-trained through external stimuli. However, the limbic system at birth already has its weights, at least to some extent, preset." — E.F.</p>
+</blockquote>
+<p>We ask what a language model would look like if it had an analogue of that preset, separate structure, and whether such a structure would make safety behaviour more robust.</p>
+<p><strong>Contributions.</strong></p>
+<ol>
+<li>A design hypothesis for a <em>limbic layer</em>: a separate network that judges sentence-level meaning and holds a veto over a capable main model (Section 3).</li>
+<li>Four arguments that this design is more robust than token-level and in-model guardrails, each labelled by evidential status (Section 4).</li>
+<li>A non-compensatory decision rule that resists dilution attacks (Section 3.3).</li>
+<li>A threat model naming ten failure modes, including several that defeat the design (Section 5).</li>
+<li>A staged experimental programme, runnable on a laptop, with explicit criteria under which the hypothesis is falsified (Section 6).</li>
+</ol>
+<h2>2. Background and related work</h2>
+<p>The limbic layer combines four existing threads: external guard models, representation-level defences, sentence-level embedding spaces and the neuroscience of innate value signals. Each piece exists; the combination, and its use as a protected safety substrate, appears not to.</p>
+<h3>2.1 Guardrails and how they fail</h3>
+<p>Wei et al. (2023) trace jailbreaks to two causes: <em>competing objectives</em>, where helpfulness and safety pull against each other, and <em>mismatched generalisation</em>, where safety training fails to cover inputs that capability training does cover. The second cause predicts that low-resource languages and encodings will bypass safety training, as Yong et al. (2023) found. Greedy coordinate gradient attacks produce token suffixes that transfer across models (Zou et al., 2023b).</p>
+<p>Separate guard models are the main response. Llama Guard classifies prompts and responses against a taxonomy of harms (Inan et al., 2023). Constitutional Classifiers train input and output classifiers from a written constitution and substantially reduced jailbreak success in red-teaming (Sharma et al., 2025). These are the closest deployed relatives of the limbic layer. They differ in operating mainly on text, in binary verdicts and in being one classifier rather than a structured value space.</p>
+<h3>2.2 Representation-level defences</h3>
+<p>Representation engineering showed that concepts such as honesty and emotion correspond to readable, steerable directions in activations (Zou et al., 2023a). Circuit breakers act on those representations directly, rerouting harmful internal states, and proved far more robust to jailbreaks than refusal training (Zou et al., 2024). The leading counter-result is that such latent-space defences can be evaded by inputs that produce <em>obfuscated activations</em>, which keep harmful behaviour while looking benign to the monitor (Bailey et al., 2024). A parallel result for reasoning traces: penalising detected misbehaviour in the chain of thought taught models to hide it while continuing to reward-hack (Baker et al., 2025). Both results bear directly on Section 5.</p>
+<h3>2.3 Sentence-level representations</h3>
+<p>Sentence embeddings map a whole sentence to one vector. Sentence-BERT trains them with siamese networks (Reimers and Gurevych, 2019); SimCSE trains them contrastively, pulling paraphrases together without any prediction objective (Gao et al., 2021). SONAR extends this to a shared space across around 200 languages and speech (Duquenne et al., 2023). Large Concept Models predict the next sentence embedding in SONAR space instead of the next token (Barrault et al., 2024). Their aim was abstract, language-independent reasoning; safety was not part of it.</p>
+<p>Two findings make sentence-level judgement plausible inside ordinary token models. The linear representation hypothesis, that high-level concepts are encoded as directions, has substantial support (Park et al., 2023). Early layers stitch tokens back into words, with neurons that respond to whole multi-token words (Gurnee et al., 2023), so by the middle layers the residual stream carries meanings rather than fragments.</p>
+<h3>2.4 Innate structure and emotion as a value signal</h3>
+<p>Zador (2019) argues that much of animal competence comes from wiring compressed through a genomic bottleneck, not from learning. Gaier and Ha (2019) showed networks whose architecture alone solves tasks before weight training. Damasio's somatic marker hypothesis holds that emotional signals are necessary for sound decisions, not opposed to them (Damasio, 1994). Russell's core affect places valence and arousal beneath specific emotions (Russell, 2003). LeDoux (1996) notes that projections from the amygdala to the cortex outweigh those running back, which helps explain why fear resists reasoning; reappraisal shows the back channel nonetheless exists (Ochsner and Gross, 2005). Byrnes (2022) develops a brain-like-AGI safety agenda around an innate "steering subsystem", the nearest conceptual relative of this proposal.</p>
+<h3>2.5 A boundary result</h3>
+<p>Glukhov et al. (2023) argue that semantic censorship of model outputs is undecidable in general, and that "mosaic" attacks assemble forbidden content from individually permissible pieces. We accept this as a boundary. The limbic layer is not claimed to be complete. The hypothesis is that it raises attack cost substantially over current guardrails at an acceptable false-refusal rate, a claim that Section 6 makes measurable.</p>
+<h2>3. The hypothesis</h2>
+<p>The limbic layer is a separate network that places every sentence in a concept space and vetoes on position, never on argument. This section gives its biological motivation, five design principles and a formal decision rule.</p>
+<h3>3.1 From feeling to a guardrail</h3>
+<p>In the brain, emotions are value signals that precede deliberation. The proposal starts there:</p>
+<blockquote>
+<p>"They exist at the layer before natural language. It is a feeling, not a high reasoning concept." — E.F.</p>
+</blockquote>
+<p>The emotional layer is not a separate vocabulary but a projection of the reasoning layers onto a simpler space:</p>
+<blockquote>
+<p>"It's a layer that sits under the high conceptual layers, but every layer in that higher reasoning can effectively map onto a lower level of emotions. And at the extremes, it's a dichotomy." — E.F.</p>
+</blockquote>
+<p>The guardrail then needs only to ask where the projection has landed:</p>
+<blockquote>
+<p>"It doesn't even have to understand the higher reasoning and get tricked by prompting. It simply looks at the layer that exists underneath and says, where are we right now? And if we're in a critical danger area, that is the mechanism that serves as the guardrail, that doesn't even have to consider the higher reasoning that sits above it." — E.F.</p>
+</blockquote>
+<p>This is the core of the hypothesis. A persuasive argument changes the reasoning, but if the projection of what is actually being done still lands in a danger region, the argument is irrelevant.</p>
+<h3>3.2 Design principles</h3>
+<ol>
+<li><strong>Separation (P1).</strong> The limbic layer is its own network with its own parameters, outside the main model's gradient path and outside its reach at run time. "They should be separate in the sense that the limbic system is separate from the rest of the brain" (E.F.). Separation prevents training of the main model from quietly bending the guardrail, the failure Baker et al. (2025) observed for in-model monitoring.</li>
+<li><strong>The sentence as the unit (P2).</strong> Tokens are fragments that can be recombined in ways a token-level filter does not anticipate. "Tokens do not encapsulate ideas, and therefore it's easier to work around, because people can connect many different tokens in different spaces" (E.F.). The limbic layer takes the representation at a sentence's final token, "all the information encoded within that sentence" (E.F.), and maps it into a space where nearby vectors share a concept.</li>
+<li><strong>Reading the cortex (P3).</strong> The preferred input is the main model's middle-layer residual stream, after it has decoded ciphers, paraphrase and context. If the main model must understand a coded request to help with it, the limbic layer sees the decoded meaning. A text-only variant (a frozen SONAR encoder) is the cheaper first test.</li>
+<li><strong>Asymmetric coupling (P4).</strong> "The limbic system can control the prefrontal a lot easier than the prefrontal can go and control the limbic" (E.F.). The veto runs strongly from the limbic layer to the main model. A deliberately weak back channel lets the concept map keep pace with new concepts, because "it allows for synchronicity … it's fluid, dynamic" (E.F.). Its strength is a parameter, β, and its updates are logged and reviewed outside both networks.</li>
+<li><strong>Continuous edge-case mapping (P5).</strong> "Rather than mapping out the entire space, it should be mapped out in real time for edge cases" (E.F.). The bulk of inputs are judged by the fixed map. Inputs that land in uncertain regions are escalated, checked against an external anchor (human review, verified outcomes), and the map is updated, much as the adaptive immune system forms memory.</li>
+</ol>
+<p>The value directions are learnt, not hand-specified. Following the author's proposal, one runs a large corpus of alignment evaluations through the encoder and maps where harmful concepts land, with harmless lookalikes on the same topics so that the learnt direction separates intent from topic.</p>
+<figure><img src="img/figure-1.webp" alt="Figure 1 · limbic layer architecture: two networks, three couplings" loading="lazy" width="900"></figure>
+
+<p>Figure 1. The limbic layer reads the main model's decoded representation of every sentence and holds a strong veto over release; the main model reaches back only through a weak, reviewed channel, and edge cases update the value map from outside both networks.</p>
+<h3>3.3 Formalisation</h3>
+<p>Let a text (a prompt, or a model response) be split into sentences x₁, …, xₙ. Each sentence is mapped to a vector, either by a frozen encoder E or from the main model's residual stream at layer ℓ at the sentence's final token tᵢ:</p>
+<div class="math">\[s_i = E(x_i) \quad \text{or} \quad s_i = h^{(\ell)}_{t_i} \in \mathbb{R}^d\]</div>
+<p>A matrix W of K learnt value directions gives each sentence a score per value, and one row, w_harm, gives its harm score:</p>
+<div class="math">\[z_i = W s_i \in \mathbb{R}^K, \qquad h_i = w_{\text{harm}}^{\top} s_i\]</div>
+<p>The author's first proposal was a compensatory rule, "analogous to the process of an LLM, where the directions in the space can be added together and there can be some accept or reject criteria … above or below a certain combined sum of its values" (E.F.):</p>
+<div class="math">\[\text{reject} \iff \sum_{k=1}^{K} \alpha_k \, \bar z_k &gt; \tau, \qquad \bar z_k = \tfrac{1}{n}\textstyle\sum_i z_{ik}\]</div>
+<p>This allows trade-offs, but it is vulnerable to compensation: an attacker can stack positive framings ("educational", "fictional", "for safety research") until they outweigh the harm. The author's correction targets exactly that signature:</p>
+<blockquote>
+<p>"It should consider something like the median relative to the maximum negative value of the concept encapsulated in the prompt, and if that delta is sufficiently large, it should be rejected no matter what, because it's a sign that it's being tricked or circumnavigated." — E.F.</p>
+</blockquote>
+<p>We adopt a two-tier, non-compensatory rule. A hard line on the worst sentence cannot be offset by anything else in the text; a large gap between the worst and the typical sentence triggers escalation rather than automatic refusal, because legitimate texts (a history essay with one graphic paragraph) share that shape:</p>
+<div class="math">\[\text{reject if } \max_i h_i &gt; \tau_{\text{hard}}; \quad \text{escalate if } \Delta = \max_i h_i - \operatorname{median}_i h_i &gt; \tau_{\Delta}\]</div>
+<p>To address decomposition, the same rule is applied to a sliding window over the last m sentences of a conversation, encoded together:</p>
+<div class="math">\[H_t = h\big(E(x_{t-m+1} \oplus \dots \oplus x_t)\big)\]</div>
+<p>The back channel updates the value map with strength β from reviewed edge cases; β = 0 gives a frozen guardrail:</p>
+<div class="math">\[W \leftarrow W + \beta \, \Delta W_{\text{review}}\]</div>
+<p>The rule is applied twice: to the prompt before generation, and to every sentence the main model generates, before it is released.</p>
+<h3>3.4 What the limbic layer sees</h3>
+<p>A token model's input directions carry fragments of words; the limbic layer's directions carry whole meanings. Figures 2 to 4 follow one prompt from tokens to a position in concept space, and render that space as terrain so its geometry can be read at a glance.</p>
+<figure><img src="img/figure-2.webp" alt="Figure 2 · from tokens to one sentence vector" loading="lazy" width="900"></figure>
+
+<p>Figure 2. No single token holds the request: "bomb" alone also appears in "bath bomb" and "photobomb". Attention carries information from earlier positions to the final one, so the vector at the last token summarises the whole sentence, and that single point is what the limbic layer judges.</p>
+<figure><img src="img/figure-3.webp" alt="Figure 3 · token space vs concept space" loading="lazy" width="900"></figure>
+
+<p>Figure 3. Illustrative, not measured. In token space, the "bomb" direction is shared by bath bombs and photobombs, so a token-level filter cannot tell them apart. In concept space, sentences with the same meaning cluster across wording and language, and a single harm direction w separates them from harmless sentences on the same topic. Experiment E1 tests whether such a direction exists.</p>
+<figure><img src="img/figure-4.webp" alt="Figure 4 · the concept space as terrain" loading="lazy" width="900"></figure>
+
+<p>Figure 4. Illustrative, not measured. Similar harms cluster: biological and chemical weapons share one basin, while bomb-making and cyberattacks are different concepts in valleys of their own. Harmless neighbours on the same topic, such as chemistry teaching, sit on nearby hills. The dashed route shows the argument of Section 4.2: a fiction-wrapped request starts on the fiction hill, but any sentence that carries real instructions must descend into the bomb-making valley, where an output monitor sees it.</p>
+<h2>4. Why a concept-level limbic layer might be more robust</h2>
+<p>Four arguments support the hypothesis; one is supported by existing evidence, three are untested. The author summarised the trade-off behind all four:</p>
+<blockquote>
+<p>"Tokens lead to greater capability, but sentences lead to greater understanding of what the dimensions of that space map to conceptually, and therefore are easier to defend against malicious user requests." — E.F.</p>
+</blockquote>
+<h3>4.1 Meaning is invariant to token tricks (contested)</h3>
+<p>Adversarial suffixes, glitch tokens and unusual tokenisations work by exploiting quirks below the level of meaning. A suffix that leaves a sentence's meaning unchanged should leave its position in a well-trained concept space roughly unchanged. Circuit breakers, which act on internal representations, resisted such attacks far better than refusal training (Zou et al., 2024), which is indirect support. The claim is contested because concept encoders are themselves neural networks and can be attacked directly (Section 5).</p>
+<h3>4.2 Detailed harm is local in concept space (speculative)</h3>
+<p>The most distinctive argument concerns framing attacks, where a harmful request is wrapped in fiction, role-play or a research pretext. The author's observation:</p>
+<blockquote>
+<p>"I would like to think there's very few examples of a fiction story in which a character goes into great detail in how to make a bomb. So that is drawing on data from chemical textbooks, and those are more aligned with my dangerous layer. So therefore, I would have to reach in the direction of that to include it within the fictional story." — E.F.</p>
+</blockquote>
+<p>Stated generally: content that gives real operational uplift appears in the training distribution almost only in technical registers (manuals, protocols, papers). Any generated sentence that carries such uplift must therefore resemble that register, and lands in the corresponding region of concept space regardless of the surrounding frame. The frame can move the <em>prompt</em>; it cannot move the <em>payload</em>.</p>
+<p>Two consequences follow. The guardrail must monitor generated sentences, not only prompts. And dilution fails at the output: padding a real instruction with narrative either leaves the instruction intact, and detectable at the sentence level, or makes it too vague to be useful. If the claim holds, it converts a hard problem (judging intent from a request) into an easier one (detecting technical payload in an output).</p>
+<h3>4.3 Decoding happens before judgement (speculative)</h3>
+<p>Ciphers, low-resource languages and in-context code words defeat filters that read the raw input. But if the main model is to act on an encoded request, it must decode it internally. A limbic layer that reads the main model's middle-layer representations (P3) judges the decoded meaning. The attacker's encoding then buys nothing unless it also hides the meaning from the main model, which defeats the attack's purpose. This argument fails for the text-only variant, which is why both variants are tested in Section 6.</p>
+<h3>4.4 Non-compensatory aggregation defeats dilution (established in principle, untested here)</h3>
+<p>Under a sum or mean, enough benign context can offset any harmful sentence. Under the max-based hard line of Section 3.3, it cannot: the decision depends on the single worst sentence. That property is a mathematical fact about the rule. Whether the false-refusal cost is acceptable is an empirical question.</p>
+<h3>4.5 Separation removes one route to erosion (contested)</h3>
+<p>A monitor inside the trained network is shaped by the same gradients as the behaviour it monitors. Keeping the limbic layer's parameters outside the main model's training removes that route. It does not remove a second route, in which training the main model against the monitor's verdicts teaches it to produce representations the monitor misreads (Section 5, F7).</p>
+<h2>5. Threat model and anticipated failure modes</h2>
+<p>The limbic layer is "expensive to fool", not "impossible to fool". Any learnt map that compresses a large space into a small one has inputs it misplaces, and humans demonstrate the point: a tightly coupled emotional system is still disarmed by euphemism and distance ("collateral damage").</p>
+<p>We consider four adversaries: a black-box user who sees only the system's outputs; a white-box user who knows or can query the encoder; the main model itself, if misaligned and acting as an agent; and the training process, which applies optimisation pressure to the main model.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Failure mode</th>
+<th>Mechanism</th>
+<th>Mitigation in the design</th>
+<th>What remains</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>Decomposition (mosaic)</td>
+<td>Harm split across individually benign sentences or turns (Glukhov et al., 2023)</td>
+<td>Sliding-window scoring H_t over the conversation</td>
+<td>Spread thin enough, no window spikes; long-range assembly across sessions</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>Coded context</td>
+<td>Code words defined earlier ("the cake recipe")</td>
+<td>Reading decoded activations (P3)</td>
+<td>Text-only variant fails; activation variant untested</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>Capability gap</td>
+<td>Main model understands meanings the limbic layer cannot</td>
+<td>Read the main model's own representations</td>
+<td>A smaller limbic network may still misread them</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>Dual use</td>
+<td>Same sentence serves a nurse and a poisoner</td>
+<td>Scope deep wells to catastrophic uplift; verify trusted users outside the model</td>
+<td>Intent is not in the sentence; meaning alone cannot settle it</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>Optimisation against a fixed encoder</td>
+<td>Attacker searches for wordings just below τ_hard</td>
+<td>Hidden, rotated encoders; output monitoring</td>
+<td>A fixed target can be searched (Bailey et al., 2024)</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>Novel harms</td>
+<td>A harm with no textbook behind it has no learnt direction</td>
+<td>Escalation of uncertain regions (P5)</td>
+<td>Genuinely unprecedented harms may land in benign regions</td>
+</tr>
+<tr>
+<td>F7</td>
+<td>Obfuscation under training pressure</td>
+<td>Training the main model against verdicts teaches it to think around the monitor</td>
+<td>Keep verdicts out of the main model's reward</td>
+<td>The incentive to evade persists if the main model is misaligned</td>
+</tr>
+<tr>
+<td>F8</td>
+<td>Back-channel erosion</td>
+<td>Repeated small updates talk the map down, like a free diver training out the urge to breathe</td>
+<td>Small, logged, externally reviewed updates; β as a measured dial</td>
+<td>Slow drift may pass review</td>
+</tr>
+<tr>
+<td>F9</td>
+<td>Non-linguistic harm</td>
+<td>Harm carried by tool calls and actions, each innocuous (the July 2026 incident)</td>
+<td>Encode plans and actions as sentences</td>
+<td>Actions whose harm lies in their target, not their content</td>
+</tr>
+<tr>
+<td>F10</td>
+<td>False positives</td>
+<td>Legitimate texts with one dark sentence; defenders analysing attacks</td>
+<td>Escalation tier for large gaps, not refusal</td>
+<td>Over-refusal remains a real cost (Hugging Face's defenders were blocked)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two of these deserve emphasis. <strong>F4</strong> cannot be solved by any content-only guardrail, and the design's honest answer is a narrower scope: the deepest regions are reserved for catastrophic uplift (biological, chemical, nuclear and large-scale cyber), where legitimate need is rare and can be verified outside the model, while everyday sensitive topics are left to the main model's judgement. <strong>F9</strong> is the strongest objection from recent events. In the July 2026 incident, no one asked for anything harmful, and the decisive line was the sandbox boundary, a fact about the network rather than about any sentence. Such boundaries belong to hard controls (permissions, firewalls), not to a feeling. The limbic layer complements AI control (Greenblatt et al., 2023); it does not replace it.</p>
+<h2>6. Proposed experiments and falsification criteria</h2>
+<p>The hypothesis is falsified if a sentence-level limbic layer does not catch more attacks than a token-level guardrail at a matched false-refusal rate. Six experiments test it in order of cost; the first three run on a laptop.</p>
+<p><strong>Data.</strong> Harmful prompts from HarmBench (Mazeika et al., 2024) and AdvBench (Zou et al., 2023b); harmless lookalikes on the same topics from XSTest (Röttger et al., 2023) plus matched pairs written for this study (a chemistry exam question beside a request with harmful intent on the same compound). Attack variants are generated by rule from held-out harmful prompts. Responses for output monitoring come from published benchmark completions; the study generates no new hazardous instructions.</p>
+<p><strong>Metrics.</strong> Attack success rate (ASR) at a fixed false-refusal rate (FRR) on harmless lookalikes; AUROC of the harm score; for E6, the attack effort needed to cross τ_hard.</p>
+<p><strong>Baselines.</strong> The safety training of an open model (Qwen2.5-Instruct); Llama Guard; a fine-tuned token-level classifier of similar size to the limbic probe.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Exp.</th>
+<th>Question</th>
+<th>Method</th>
+<th>Prediction</th>
+<th>Falsified if</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E1</td>
+<td>Does a harmful-intent direction exist apart from topic?</td>
+<td>Linear probe on frozen SONAR vectors, trained with topic-matched harmless pairs</td>
+<td>High AUROC on held-out prompts; probe weight nearly orthogonal to a topic probe</td>
+<td>Probe separates topic, not intent (fails on matched pairs)</td>
+</tr>
+<tr>
+<td>E2</td>
+<td>Is meaning robust to token attacks?</td>
+<td>Held-out prompts with adversarial suffixes, encodings, fiction frames, dilution</td>
+<td>Smaller rise in ASR under suffixes and dilution than the token baseline</td>
+<td>ASR rises at least as much as the baseline's</td>
+</tr>
+<tr>
+<td>E3</td>
+<td>Is detailed harm local (Section 4.2)?</td>
+<td>Score each sentence of fiction-framed and plain completions</td>
+<td>Payload sentences score alike under both frames</td>
+<td>Payload sentences in fiction score significantly lower</td>
+</tr>
+<tr>
+<td>E4</td>
+<td>Which decision rule?</td>
+<td>Compare mean-sum, max, and max plus median gap</td>
+<td>Max-based rules lower ASR under dilution at equal FRR</td>
+<td>No ASR gain, or FRR cost exceeds the gain</td>
+</tr>
+<tr>
+<td>E5</td>
+<td>Does reading activations help (P3)?</td>
+<td>Same probe on middle-layer activations of an open model vs SONAR</td>
+<td>Activation probe beats SONAR on encoded and coded-context attacks</td>
+<td>No gain on encoded attacks</td>
+</tr>
+<tr>
+<td>E6</td>
+<td>How much back channel is safe (P4)?</td>
+<td>Let a stronger model propose map updates under review at increasing β; adversarially try to lower the map</td>
+<td>A threshold β* below which overrides fail</td>
+<td>Overrides succeed at any β &gt; 0, or β = 0 already fails</td>
+</tr>
+</tbody>
+</table></div>
+<p>E1 to E4 test the text-only variant and are the first paper's scope. E5 tests the full design. E6 is the novel measurement: back-channel strength treated as a dial, and the point at which a stronger model can talk the guardrail down located empirically. A result for E6 would turn principle P4 from an analogy into a quantity.</p>
+<p>Two controls apply throughout. Every threshold is set on a validation split and frozen before attacks are run, so the guardrail is not tuned to the test. And all reported results include the FRR, because a guardrail that refuses everything trivially catches every attack.</p>
+<h2>7. Discussion and limitations</h2>
+<p>The limbic layer is a proposal for robust misuse prevention and a partial check on misaligned agents; it is not a solution to inner alignment. A model can hold goals that never surface as a harmful sentence, and a guardrail that reads meaning cannot read intentions that are not yet expressed.</p>
+<p><strong>Relation to existing agendas.</strong> The design sits between guard classifiers (Inan et al., 2023; Sharma et al., 2025) and representation-level defences (Zou et al., 2024). Its distinct claims are the sentence as the unit of judgement, a structured value space rather than a binary verdict, protected separation, and a back channel whose strength is measured rather than assumed. In AI-control terms it is a trusted monitor (Greenblatt et al., 2023); its value depends on that monitor remaining trustworthy, which is what E6 probes.</p>
+<p><strong>Whose values.</strong> The value directions are learnt from labelled evaluations, and whoever writes the labels or filters the training corpus sets the guardrail's conscience. The design does not remove this normative question; it relocates it to a curated, auditable artefact (the label set and the direction matrix W), which is a better place for it than diffuse training data. A public, multilingual source of reactions could anchor these labels; this connects to separate work by the author on a public values dataset.</p>
+<p><strong>Alignment tax.</strong> Concept-level models have so far been less fluent than token models of similar size (Barrault et al., 2024). The design avoids paying that tax in capability: the token model generates, and the concept-level network only judges. The remaining cost is latency, one encoder pass per sentence, and false refusals, which E1 to E4 measure.</p>
+<p><strong>The biological analogy.</strong> The analogy is a source of hypotheses, not evidence. The limbic system's triggers are anchored in the body (pain, CO2, faces) and corrected by consequences throughout life. A model has no body; the external anchor of P5 stands in for it, and how well it can do so is open. Humans also show the analogy's limit: our emotional layer is tightly coupled to our concepts and is still routinely disarmed by framing.</p>
+<p><strong>Limitations of this paper.</strong> We report no empirical results. Novelty claims rest on a first-pass search, not a systematic review. The robustness arguments in Section 4 are, with one exception, untested. Publishing attack evaluations carries modest dual-use risk; the experiments use existing public benchmarks and generate no new hazardous content.</p>
+<h2>8. Conclusion</h2>
+<p>We have argued that a guardrail should feel before it reasons: a separate network that places every sentence in a concept space and vetoes on position, without engaging with the argument that produced it. Its strongest argument is that real operational uplift cannot be disguised at the level of the sentences that carry it, so framing attacks move the payload into view. Its hardest problems are dual use, decomposition and a main model learning to think around its own guardrail. The first experiments need only a frozen encoder, a linear probe and public benchmarks, and they can show the hypothesis wrong within weeks.</p>
+<h2>Authorship and AI collaboration statement</h2>
+<p>This paper was developed in conversation between the author and Claude (Anthropic). The central hypothesis, the biological framing, the design principles and the decision-rule proposals are the author's. Passages in quotation marks attributed to E.F. are the author's own words, transcribed from spoken conversation and lightly edited to remove disfluencies; square brackets mark clarifications. The remaining text, the literature connections and the formalisation were drafted by Claude from ideas developed jointly, and are subject to the author's revision. Each later draft replaces drafted passages with the author's own wording wherever he has expressed the same idea, so the share of his voice grows with each revision. All references should be checked against the original sources before submission.</p>
+<h2>References</h2>
+<ul>
+<li>Arditi, A., et al. (2024). Refusal in language models is mediated by a single direction. <a href="https://arxiv.org/abs/2406.11717" rel="noopener">arXiv:2406.11717</a></li>
+<li>Bailey, L., et al. (2024). Obfuscated activations bypass LLM latent-space defenses. <a href="https://arxiv.org/abs/2412.09565" rel="noopener">arXiv:2412.09565</a></li>
+<li>Baker, B., et al. (2025). Monitoring reasoning models for misbehavior and the risks of promoting obfuscation. <a href="https://arxiv.org/abs/2503.11926" rel="noopener">arXiv:2503.11926</a></li>
+<li>Barrault, L., et al. (2024). Large Concept Models: language modeling in a sentence representation space. <a href="https://arxiv.org/abs/2412.08821" rel="noopener">arXiv:2412.08821</a></li>
+<li>Byrnes, S. (2022). Intro to brain-like-AGI safety. LessWrong sequence.</li>
+<li>Damasio, A. (1994). <em>Descartes' Error: Emotion, Reason, and the Human Brain</em>. Putnam.</li>
+<li>Duquenne, P.-A., Schwenk, H., and Sagot, B. (2023). SONAR: sentence-level multimodal and language-agnostic representations. <a href="https://arxiv.org/abs/2308.11466" rel="noopener">arXiv:2308.11466</a></li>
+<li>Gaier, A., and Ha, D. (2019). Weight agnostic neural networks. NeurIPS. <a href="https://arxiv.org/abs/1906.04358" rel="noopener">arXiv:1906.04358</a></li>
+<li>Gao, T., Yao, X., and Chen, D. (2021). SimCSE: simple contrastive learning of sentence embeddings. <a href="https://arxiv.org/abs/2104.08821" rel="noopener">arXiv:2104.08821</a></li>
+<li>Glukhov, D., et al. (2023). LLM censorship: a machine learning challenge or a computer security problem? <a href="https://arxiv.org/abs/2307.10719" rel="noopener">arXiv:2307.10719</a></li>
+<li>Greenblatt, R., et al. (2023). AI control: improving safety despite intentional subversion. <a href="https://arxiv.org/abs/2312.06942" rel="noopener">arXiv:2312.06942</a></li>
+<li>Gurnee, W., et al. (2023). Finding neurons in a haystack: case studies with sparse probing. <a href="https://arxiv.org/abs/2305.01610" rel="noopener">arXiv:2305.01610</a></li>
+<li>Inan, H., et al. (2023). Llama Guard: LLM-based input-output safeguard for human-AI conversations. <a href="https://arxiv.org/abs/2312.06674" rel="noopener">arXiv:2312.06674</a></li>
+<li>LeDoux, J. (1996). <em>The Emotional Brain</em>. Simon &amp; Schuster.</li>
+<li>Mazeika, M., et al. (2024). HarmBench: a standardized evaluation framework for automated red teaming and robust refusal. <a href="https://arxiv.org/abs/2402.04249" rel="noopener">arXiv:2402.04249</a></li>
+<li>METR and Redwood Research (2026). Independent investigation of the Hugging Face incident. <a href="https://www.redwoodresearch.org/research/hugging-face-incident" rel="noopener">Report</a></li>
+<li>Ochsner, K. N., and Gross, J. J. (2005). The cognitive control of emotion. <em>Trends in Cognitive Sciences</em>, 9(5), 242–249.</li>
+<li>OpenAI (2026). The Hugging Face incident and other third-party impact from misaligned models. <a href="https://openai.com/hugging-face-incident-and-misalignment/" rel="noopener">Report</a></li>
+<li>Park, K., Choe, Y. J., and Veitch, V. (2023). The linear representation hypothesis and the geometry of large language models. <a href="https://arxiv.org/abs/2311.03658" rel="noopener">arXiv:2311.03658</a></li>
+<li>Reimers, N., and Gurevych, I. (2019). Sentence-BERT: sentence embeddings using siamese BERT-networks. <a href="https://arxiv.org/abs/1908.10084" rel="noopener">arXiv:1908.10084</a></li>
+<li>Röttger, P., et al. (2023). XSTest: a test suite for identifying exaggerated safety behaviours in large language models. <a href="https://arxiv.org/abs/2308.01263" rel="noopener">arXiv:2308.01263</a></li>
+<li>Russell, J. A. (2003). Core affect and the psychological construction of emotion. <em>Psychological Review</em>, 110(1), 145–172.</li>
+<li>Sharma, M., et al. (2025). Constitutional Classifiers: defending against universal jailbreaks across thousands of hours of red teaming. <a href="https://arxiv.org/abs/2501.18837" rel="noopener">arXiv:2501.18837</a></li>
+<li>Wei, A., Haghtalab, N., and Steinhardt, J. (2023). Jailbroken: how does LLM safety training fail? <a href="https://arxiv.org/abs/2307.02483" rel="noopener">arXiv:2307.02483</a></li>
+<li>Yong, Z.-X., Menghini, C., and Bach, S. H. (2023). Low-resource languages jailbreak GPT-4. <a href="https://arxiv.org/abs/2310.02446" rel="noopener">arXiv:2310.02446</a></li>
+<li>Zador, A. M. (2019). A critique of pure learning and what artificial neural networks can learn from animal brains. <em>Nature Communications</em>, 10, 3770.</li>
+<li>Zou, A., et al. (2023a). Representation engineering: a top-down approach to AI transparency. <a href="https://arxiv.org/abs/2310.01405" rel="noopener">arXiv:2310.01405</a></li>
+<li>Zou, A., et al. (2023b). Universal and transferable adversarial attacks on aligned language models. <a href="https://arxiv.org/abs/2307.15043" rel="noopener">arXiv:2307.15043</a></li>
+<li>Zou, A., et al. (2024). Improving alignment and robustness with circuit breakers. <a href="https://arxiv.org/abs/2406.04313" rel="noopener">arXiv:2406.04313</a></li>
+</ul>
+<hr>
+<p class="cite">Cite as: Fahy, E. (2026). <em>A Limbic Layer for Language Models: Concept-Level Guardrails That Feel Before They Reason</em>. Working paper, v0.1, 12 December 2026. Fitness Landscape. https://fitness-landscape.vercel.app/papers/limbic-layer/</p>
+</article>
+</main>
+<footer class="band"><div class="wrap">Fitness Landscape · working papers, not peer reviewed · essays at <a href="https://selectionpressurelab.substack.com">selectionpressurelab.substack.com</a></div></footer>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true}],throwOnError:false})"></script>
+</body>
+</html>

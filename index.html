@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fitness Landscape · working papers on AI alignment</title>
+<meta name="description" content="Working papers on AI alignment, read through evolution and selection. By Evan Fahy.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Fitness Landscape">
+<meta property="og:description" content="Working papers on AI alignment, read through evolution and selection. By Evan Fahy.">
+<meta property="og:url" content="https://fitness-landscape.vercel.app/">
+<meta property="og:image" content="https://fitness-landscape.vercel.app/papers/limbic-layer/img/figure-4.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fitness Landscape">
+<meta name="twitter:description" content="Working papers on AI alignment, read through evolution and selection. By Evan Fahy.">
+<meta name="twitter:image" content="https://fitness-landscape.vercel.app/papers/limbic-layer/img/figure-4.webp">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="band">
+  <div class="wrap top">
+    <div>
+      <h1>Fitness Landscape</h1>
+      <p class="lede">Working papers on AI alignment, read through evolution and selection. By Evan Fahy.</p>
+    </div>
+    <nav aria-label="Sections"><a href="#papers">Papers</a><a href="#pipeline">Pipeline</a><a href="#essays">Essays</a><a href="#about">About</a></nav>
+  </div>
+</header>
+
+<section class="chart" aria-label="Chart of papers">
+  <div class="fig" id="fig"></div>
+  <div class="legend"><span><i class="dot"></i>Draft published</span><span><i class="dot open"></i>In the pipeline</span></div>
+</section>
+
+<main>
+  <section class="band" id="papers">
+    <div class="wrap">
+      <h2>Papers</h2>
+      <p class="sec-note">Drafts change between versions. Cite a paper with its version and date.</p>
+      <div id="published"></div>
+    </div>
+  </section>
+
+  <section class="band" id="pipeline" style="padding-top:0">
+    <div class="wrap">
+      <h2>In the pipeline</h2>
+      <p class="sec-note">Ideas heading towards a paper, each with the experiment that would test it.</p>
+      <div id="planned"></div>
+    </div>
+  </section>
+
+  <section class="band" style="padding-top:0">
+    <div class="wrap two">
+      <div class="card" id="essays">
+        <h3>Essays</h3>
+        <p>Shorter, looser pieces live on the Substack <a href="https://selectionpressurelab.substack.com">Selection Pressure</a>.</p>
+        <ul class="essays">
+          <li><a href="https://selectionpressurelab.substack.com">Essay 001: What Is the Prune? Selecting for Aligned AI</a><small>Published December 2026</small></li>
+          <li>Essay 002: The Misaligned Few<small>In progress</small></li>
+        </ul>
+      </div>
+      <div class="card" id="about">
+        <h3>About</h3>
+        <p>Evan Fahy is an independent alignment researcher based in Ireland, with two years of university mathematics behind him. His work starts from one question: when we select AI systems for good behaviour, what are we actually selecting for?</p>
+        <p>Papers here are developed in conversation with Claude (Anthropic). Each states what is the author's own and quotes his words directly, and successive versions carry more of his voice.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="band">
+  <div class="wrap">Fitness Landscape · working papers, not peer reviewed · essays at <a href="https://selectionpressurelab.substack.com">selectionpressurelab.substack.com</a></div>
+</footer>
+
+<script>
+{
+const papers = [
+  {n:'001', status:'Working draft', planned:false, title:'A Limbic Layer for Language Models: Concept-Level Guardrails That Feel Before They Reason', date:'12 Dec 2026', version:'v0.1', kind:'Hypothesis paper',
+   summary:'A guardrail built like the brain’s limbic system: a separate network that judges whole-sentence meaning, not tokens, and vetoes without arguing. The central claim is that real harmful detail cannot hide inside a fictional frame, because the sentences that carry it land in the same region of concept space. Includes a threat model with ten failure modes and laptop-scale experiments that could prove it wrong.',
+   tags:['guardrails','concept space','jailbreaks'], link:'/papers/limbic-layer/', x:.30, y:.52, label:'001 Limbic layer'},
+  {n:'002', status:'Experiment planned', planned:true, title:'A Moral Immune System: Negatively Selected Value Monitors', kind:'From IDEA-008',
+   summary:'Many small monitors, each tuned to one value and pruned on harmless inputs the way the thymus deletes self-reactive cells. Tests whether diversity beats a single large classifier on catch rate, false refusals and evasion.',
+   tags:['monitoring','immune systems'], x:.52, y:.34, label:'002 Immune system'},
+  {n:'003', status:'Experiment planned', planned:true, title:'Selection Under a Blind-Spot Evaluator', kind:'From IDEA-001',
+   summary:'Evolve tiny agents against an evaluator with one deliberate blind spot, and measure how fast behaviour diverges where nobody is watching, and which fixes delay it: energy budgets, early honesty, group fitness.',
+   tags:['selection','deception','gridworld'], x:.70, y:.60, label:'003 Blind spot'},
+  {n:'004', status:'Pilot built', planned:true, title:'A Living Public Dataset of What People Want AI to Do', kind:'From IDEA-009',
+   summary:'A multilingual survey where the public proposes and votes in the questions, used as a held-out test that models are scored against rather than trained on.',
+   tags:['outer alignment','public input'], x:.12, y:.30, label:'004 Public values'},
+  {n:'005', status:'Experiment planned', planned:true, title:'Red Lineages: Biomarkers of Evolved Misalignment', kind:'From IDEA-004',
+   summary:'Select small networks for misbehaviour on purpose, find the internal change that comes before it, then look for that signature in honest lineages as an early warning.',
+   tags:['model organisms','interpretability'], x:.88, y:.32, label:'005 Red lineage'}
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const row = p => `<article class="paper${p.planned ? ' planned' : ''}">
+  <div class="num">${esc(p.n)}</div>
+  <div><h3>${p.link ? `<a href="${esc(p.link)}">${esc(p.title)}</a>` : esc(p.title)}</h3><p>${esc(p.summary)}</p>
+    <div class="tags">${p.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>
+    ${p.link ? `<div class="links"><a class="cta" href="${esc(p.link)}">Read the paper</a></div>` : ''}</div>
+  <div class="meta"><span class="status">${esc(p.status)}</span>${p.date ? `<span><b>${esc(p.date)}</b> · ${esc(p.version)}</span>` : ''}<span>${esc(p.kind)}</span></div>
+</article>`;
+document.getElementById('published').innerHTML = papers.filter(p => !p.planned).map(row).join('');
+document.getElementById('planned').innerHTML = papers.filter(p => p.planned).map(row).join('');
+
+const s = document.getElementById('fig');
+let seed = 7;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const shapes = papers.map(() => ({a: rnd() * 6.28, b: rnd() * 6.28, k: 0.8 + rnd() * 0.5}));
+const blob = (cx, cy, r, sh) => {
+  let d = '';
+  for (let i = 0; i <= 48; i++) {
+    const t = i / 48 * 6.2832;
+    const rr = r * (1 + 0.14 * Math.sin(3 * t + sh.a) + 0.07 * Math.sin(5 * t + sh.b));
+    d += (i ? 'L' : 'M') + (cx + rr * Math.cos(t) * 1.35).toFixed(1) + ' ' + (cy + rr * Math.sin(t)).toFixed(1);
+  }
+  return d + 'Z';
+};
+const draw = () => {
+  const W = s.clientWidth, H = s.clientHeight, R = Math.min(H * 0.22, W * 0.07);
+  const pts = papers.map(p => ({x: p.x * W, y: p.y * H, p}));
+  let out = '';
+  pts.forEach((q, i) => {
+    const sh = shapes.at(i), size = R * sh.k;
+    out += `<path d="${blob(q.x, q.y, size, sh)}" fill="var(--land)" stroke="var(--contour)" stroke-width="1.5"/>`;
+    for (let r = 0.72; r > 0.15; r -= 0.2) out += `<path d="${blob(q.x, q.y, size * r, sh)}" fill="none" stroke="var(--contour)" stroke-width="1" opacity=".7"/>`;
+  });
+  let route = '';
+  [3, 0, 1, 2, 4].forEach((idx, j) => { const q = pts.at(idx); route += (j ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1); });
+  out += `<path d="${route}" fill="none" stroke="var(--route)" stroke-width="1.75" stroke-dasharray="6 6" opacity=".75"/>`;
+  pts.forEach(q => {
+    const pub = !q.p.planned;
+    const mark = pub ? `<circle cx="${q.x}" cy="${q.y}" r="7" fill="var(--route)"/>` : `<circle cx="${q.x}" cy="${q.y}" r="6" fill="var(--land)" stroke="var(--contour)" stroke-width="2.5"/>`;
+    const lab = `<text x="${q.x}" y="${q.y - 14}" text-anchor="middle">${esc(W < 520 ? q.p.n : q.p.label)}</text>`;
+    out += q.p.link ? `<a href="${esc(q.p.link)}">${mark}${lab}</a>` : mark + lab;
+  });
+  s.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chart of papers drawn as islands">${out}</svg>`;
+};
+const ro = new ResizeObserver(draw);
+ro.observe(s);
+}
+</script>
+</body>
+</html>
