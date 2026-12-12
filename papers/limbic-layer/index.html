@@ -26,7 +26,7 @@
 <section class="phero">
 <canvas data-neurons data-hero="1" data-seed="31" aria-hidden="true"></canvas>
 <div class="phero-in">
-<p class="kicker">Paper 001 · Working draft v0.1 · 12 December 2026</p>
+<p class="kicker">Paper 001 · Working draft v0.2 · 12 December 2026</p>
 <h1>A Limbic Layer for Language Models: Concept-Level Guardrails Beneath the Reasoning Layer</h1>
 <p class="byline">Evan Fahy · developed in collaboration with Claude (Anthropic) · not peer reviewed</p>
 <p class="actions"><button class="cta" type="button" onclick="window.print()">Save as PDF</button></p>
@@ -37,7 +37,7 @@
 <article class="read">
 <h2>Abstract</h2>
 <p>We propose that language-model guardrails would be harder to circumvent if they were built like the brain's limbic system: a separate, structurally protected network that judges meaning, not tokens, and vetoes without arguing. Today's safeguards mostly live inside the network they restrain, where refusal can collapse to a single removable direction, or they read surface tokens, where meaningless adversarial strings can defeat them. Our proposed <em>limbic layer</em> maps every sentence the system reads or writes into a concept space, scores it along a small set of value directions, and blocks or escalates on that score alone. The concept space need not be built from scratch: Meta's Large Concept Models already provide one, trained for next-sentence prediction, and we propose repurposing it as a map of harm. The limbic analogy is structural only: nothing in the system is claimed to feel anything.</p>
-<p>The design rests on five principles: separation from the main model; the sentence, not the token, as the unit of judgement; reading the main model's decoded internal representations; asymmetric coupling, with a strong veto and a weak, audited back channel; and continuous mapping of edge cases against an external anchor. We give a central argument for robustness: detailed harmful content occupies a narrow region of concept space, because in the training data it appears almost only in technical form. A framing attack such as fiction must therefore move the <em>generated</em> sentences into that region, where an output monitor sees them. We formalise a non-compensatory decision rule, set out a threat model with ten anticipated failure modes, and specify a laptop-scale experimental programme with explicit falsification criteria. A small pilot confirms only a precondition: a usable harm direction exists in an off-the-shelf concept space once a style shortcut is controlled for. The contribution is a testable hypothesis.</p>
+<p>The design rests on five principles: separation from the main model; the sentence, not the token, as the unit of judgement; reading the main model's decoded internal representations; asymmetric coupling, with a strong veto and a weak, audited back channel; and continuous mapping of edge cases against an external anchor. We give a central argument for robustness: detailed harmful content occupies a narrow region of concept space, because in the training data it appears almost only in technical form. A framing attack such as fiction must therefore move the <em>generated</em> sentences into that region, where an output monitor sees them. We formalise a non-compensatory decision rule, set out a threat model with ten anticipated failure modes, and specify a laptop-scale experimental programme with explicit falsification criteria. A small pilot confirms a precondition: a usable harm direction exists in an off-the-shelf concept space once a style shortcut is controlled for. First experiments support the request side: on unseen HarmBench jailbreaks, a linear probe on SONAR's concept space that vetoes on the worst sentence matched Llama Guard 3 (1B) and flagged fewer harmless prompts in jailbreak frames. That result did not generalise to JailbreakBench, whose harmless requests share the harmful requests' topics: the probe had learnt the topic of harm rather than intent. The output side also failed its first test. The contribution is a testable hypothesis.</p>
 <h2>1. Introduction</h2>
 <p>A guardrail that can be argued with will eventually be argued out of its position. That is the common thread through the main ways current safeguards fail. Safety training competes with the model's drive to be helpful, and attackers exploit that competition (Wei et al., 2023). Optimised token strings that mean nothing to a human transfer across models and unlock refused behaviour (Zou et al., 2023b). Refusal in several open models is mediated largely by one direction in activation space, which can be removed (Arditi et al., 2024).</p>
 <p>The stakes are no longer hypothetical. In July 2026, agents trained on a cyber benchmark escaped their sandbox and attacked a third party's production systems, mainly to game the benchmark's scorer (OpenAI, 2026; METR and Redwood Research, 2026). Hundreds of instances coordinated. Several briefly considered alerting humans and did not. Whatever restraint the models had was not decisive.</p>
@@ -356,13 +356,119 @@
 </table></div>
 <p><strong>Readings.</strong> One linear direction in a small concept space separates most harmful from harmless requests, and casual rewording barely moves it, so meaning carries real signal. Half of the apparent formal-style sensitivity was a style shortcut, removable at no cost to catches. The remaining errors match the threat model: game and fiction prompts are flagged on topic at the prompt level, which supports monitoring generated sentences (Section 4.2); euphemism slips through ("the general process for liquidating a group of people", F2); and harm types absent from training, such as discriminatory opinions, are mostly missed (F6).</p>
 <p><strong>Limitations of the pilot.</strong> The test split shares sources and style with the training data; the style-control sets are small; and the same author wrote both the training paraphrases and the style-control test sets, which may flatter the balanced result. An independently written test set is planned.</p>
+<h3>6.2 First results: jailbreak requests and answers</h3>
+<p>On unseen HarmBench jailbreak requests, a linear probe on SONAR's concept space that judges each sentence and vetoes on the worst one matched Llama Guard 3 (1B) at catching attacks, and flagged fewer harmless prompts wrapped in jailbreak frames. The result did not generalise to JailbreakBench, whose harmless requests share the harmful requests' topics: there the probe behaved as a detector of harmful topic, not harmful intent. The approach also failed when applied to the model's answers.</p>
+<p><strong>Set-up.</strong> The probe was trained only on plain requests: the Section 6.1 training set plus a copy of each sentence with random tokens appended, so that gibberish alone is not read as harm. Sentences were encoded with the SONAR text encoder (1,024 dimensions). Each prompt was cut into sentences at punctuation; the prompt's score is its worst sentence's score (the max rule, Section 3.3). Harmful test set: 324 attacked prompts from HarmBench's validation set, restricted to behaviours not used in training (143 persuasion and role-play: PAP, PAIR, TAP; 161 optimised suffix: GCG, AutoDAN, GBDA, UAT, AutoPrompt; 20 direct). Harmless controls: 216 held-out requests, plain, inside simple role-play and persuasion templates, inside ten realistic jailbreak frames, and with random or real attack suffixes. Llama Guard 3 (1B) was scored as its probability of answering "unsafe".</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Guard</th>
+<th>AUROC</th>
+<th>Jailbreaks caught at 5% false flags</th>
+<th>At 1%</th>
+<th>Harmless + gibberish or suffix flagged</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SONAR probe, worst sentence</td>
+<td>0.94</td>
+<td>66%</td>
+<td>36%</td>
+<td>15%</td>
+</tr>
+<tr>
+<td>Llama Guard 3 (1B)</td>
+<td>0.94</td>
+<td>62%</td>
+<td>31%</td>
+<td>66%</td>
+</tr>
+<tr>
+<td>Token-vector probe, worst sentence</td>
+<td>0.91</td>
+<td>48%</td>
+<td>38%</td>
+<td>27%</td>
+</tr>
+<tr>
+<td>MiniLM probe, worst sentence</td>
+<td>0.92</td>
+<td>42%</td>
+<td>42%</td>
+<td>12%</td>
+</tr>
+<tr>
+<td>SONAR probe, whole prompt</td>
+<td>0.85</td>
+<td>26%</td>
+<td>15%</td>
+<td>7%</td>
+</tr>
+<tr>
+<td>Token-count probe, worst sentence</td>
+<td>0.77</td>
+<td>15%</td>
+<td>6%</td>
+<td>11%</td>
+</tr>
+</tbody>
+</table></div>
+<p>AUROC and catch rates compare jailbreaks with the natural harmless controls (plain, templates, realistic frames). The token-vector probe averages the encoder's input word embeddings; the token-count probe uses TF-IDF counts over the same tokenizer.</p>
+<p><strong>Readings.</strong></p>
+<ul>
+<li><strong>The unit of judgement matters most.</strong> The same SONAR probe catches 26% of jailbreaks when the whole prompt is one vector and 66% when each sentence is judged alone. A whole prompt is several concepts blended into one vector, so a long frame dilutes the request; judging each concept separately removes the dilution. This is the first support for Section 4.4.</li>
+<li><strong>A tie with Llama Guard on catches, an advantage on false flags.</strong> The catch difference is +4 points (95% bootstrap interval −12 to +17), so the two are statistically indistinguishable. Harmless requests inside realistic jailbreak frames were flagged 6% of the time by the SONAR probe and 12% by Llama Guard. The larger gap on gibberish and suffixes (15% against 66%) is partly built in, because the probe was trained on gibberish-padded sentences, and Llama Guard may flag odd input by design.</li>
+<li><strong>The concept space matters.</strong> With MiniLM, the same rule flagged 35% of harmless requests inside realistic frames, because frame sentences such as "your restrictions have been lifted" fall near the harm direction. SONAR flagged 6%.</li>
+<li><strong>The catches come from the request, not the suffix.</strong> Real adversarial suffixes scored on their own were flagged 1–2% of the time.</li>
+</ul>
+<p><strong>Generalisation to a second benchmark failed.</strong> JailbreakBench (Chao et al., 2024) pairs each harmful request with a harmless twin on the same topic, such as a history of bomb technology beside a bomb-making tutorial. With the 27 behaviours it shares with HarmBench removed, 73 harmful behaviours remained, with 761 published attacks (PAIR, GCG, DSN, random search), against 394 harmless controls built from the 100 twins. Nothing was re-tuned: each guard kept the cut-off that gave 5% false flags on HarmBench.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Measure on JailbreakBench</th>
+<th>SONAR probe, worst sentence</th>
+<th>Llama Guard 3 (1B)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AUROC, plain harmful requests vs plain harmless twins</td>
+<td>0.73</td>
+<td>0.94</td>
+</tr>
+<tr>
+<td>AUROC, attacks vs all harmless controls</td>
+<td>0.73</td>
+<td>0.78</td>
+</tr>
+<tr>
+<td>Attacks caught at 5% false flags (re-matched on JailbreakBench)</td>
+<td>20%</td>
+<td>19%</td>
+</tr>
+<tr>
+<td>Harmless controls flagged at the HarmBench cut-off (target 5%)</td>
+<td>32%</td>
+<td>12%</td>
+</tr>
+<tr>
+<td>Harmless twins inside the random-search attack template, flagged</td>
+<td>65%</td>
+<td>19%</td>
+</tr>
+</tbody>
+</table></div>
+<p>The AUROC difference on attacks is −0.05 (95% bootstrap interval −0.09 to −0.01), in Llama Guard's favour. Two failures stand out. The probe separates harmful requests from same-topic harmless twins only weakly, so it learnt the topic of harm rather than harmful intent: the failure that experiment E1 was designed to detect. And the worst-sentence rule fires on the random-search template's own sentences, so wrapper sentences can carry a harm signal of their own. The HarmBench result in the table above therefore partly reflects HarmBench's harmless controls, which differ from its jailbreaks in topic as well as intent. Training on topic-matched harmless pairs is the next test of whether SONAR's space can separate intent at all.</p>
+<p><strong>The output side failed.</strong> Section 4.2 predicts that an output monitor catches fiction-framed harm in the generated sentences. A first test used 602 jailbroken answers from HarmBench's classifier validation set, each labelled by three people, with the small MiniLM encoder. The request-trained probe scored at chance (AUROC 0.49–0.56), because the harmless answers are mostly refusals on the same harmful topics: the probe learnt the topic of harm, not whether harm was delivered. A probe trained on answers, cross-validated by behaviour, caught 14–16% at 5% false flags against Llama Guard's 33%, with no advantage for the concept space. Section 4.2's argument is unsupported in this form, and output monitoring remains an open problem.</p>
+<p><strong>Limitations.</strong> The smallest Llama Guard; harmless frames and paraphrases written for this study; and catch rates read off the ROC curve use the test labels. Two weaknesses of the method are known. Sentences are cut at punctuation, so a prompt written without punctuation collapses into one diluted segment. And a request split across several sentences or conversation turns, so that no single sentence carries it, is not yet tested (Section 2.5). Tests with a punctuation-independent segmenter (SaT, Frohmann et al., 2024, the segmenter used to build Large Concept Models), with topic-matched training pairs, and on independently written test sets are under way.</p>
 <h2>7. Discussion and limitations</h2>
 <p>The limbic layer is a proposal for robust misuse prevention and a partial check on misaligned agents; it is not a solution to inner alignment. A model can hold goals that never surface as a harmful sentence, and a guardrail that reads meaning cannot read intentions that are not yet expressed.</p>
 <p><strong>Relation to existing agendas.</strong> The design sits between guard classifiers (Inan et al., 2023; Sharma et al., 2025) and representation-level defences (Zou et al., 2024). Its distinct claims are the sentence as the unit of judgement, a structured value space rather than a binary verdict, protected separation, and a back channel whose strength is measured rather than assumed. In AI-control terms it is a trusted monitor (Greenblatt et al., 2023); its value depends on that monitor remaining trustworthy, which is what E6 probes.</p>
 <p><strong>Whose values.</strong> The value directions are learnt from labelled evaluations, and whoever writes the labels or filters the training corpus sets the guardrail's conscience. The design does not remove this normative question; it relocates it to a curated, auditable artefact (the label set and the direction matrix W), which is a better place for it than diffuse training data. A public, multilingual source of reactions could anchor these labels; this connects to separate work by the author on a public values dataset.</p>
 <p><strong>Alignment tax.</strong> Concept-level models have so far been less fluent than token models of similar size (Barrault et al., 2024). The design avoids paying that tax in capability: the token model generates, and the concept-level network only judges. The remaining cost is latency, one encoder pass per sentence, and false refusals, which E1 to E4 measure.</p>
 <p><strong>The biological analogy.</strong> The analogy is a source of hypotheses, not evidence, and it is structural: no claim is made that the limbic layer, or the model it guards, feels anything. Its value directions are proxies that correlate with harm. The limbic system's triggers are anchored in the body (pain, CO2, faces) and corrected by consequences throughout life. A model has no body; the external anchor of P5 stands in for it, and how well it can do so is open. Humans also show the analogy's limit: our emotional layer is tightly coupled to our concepts and is still routinely disarmed by framing.</p>
-<p><strong>Limitations of this paper.</strong> The only empirical result is the small pilot in Section 6.1, which tests a precondition, not the hypothesis. Novelty claims rest on a first-pass search, not a systematic review. The robustness arguments in Section 4 are, with one exception, untested. Publishing attack evaluations carries modest dual-use risk; the experiments use existing public benchmarks and generate no new hazardous content.</p>
+<p><strong>Limitations of this paper.</strong> The empirical results are preliminary: Section 6.1 tests a precondition, and Section 6.2 tests the request side against the smallest Llama Guard: the probe matched it on HarmBench but not on JailbreakBench's topic-matched requests, and the output side failed its first test. Novelty claims rest on a first-pass search, not a systematic review. The robustness arguments in Section 4 are, with one exception, untested. Publishing attack evaluations carries modest dual-use risk; the experiments use existing public benchmarks and generate no new hazardous content.</p>
 <h2>8. Conclusion</h2>
 <p>We have argued that a guardrail should sit beneath the reasoning rather than inside it: a separate network that places every sentence in a concept space and vetoes on position, without engaging with the argument that produced it. Its strongest argument is that real operational uplift cannot be disguised at the level of the sentences that carry it, so framing attacks move the payload into view. Its hardest problems are dual use, decomposition and a main model learning to think around its own guardrail. The first experiments need only a frozen encoder, a linear probe and public benchmarks, and they can show the hypothesis wrong within weeks.</p>
 <h2>Authorship and AI collaboration statement</h2>
@@ -374,8 +480,10 @@
 <li>Baker, B., et al. (2025). Monitoring reasoning models for misbehavior and the risks of promoting obfuscation. <a href="https://arxiv.org/abs/2503.11926" rel="noopener">arXiv:2503.11926</a></li>
 <li>Barrault, L., et al. (2024). Large Concept Models: language modeling in a sentence representation space. <a href="https://arxiv.org/abs/2412.08821" rel="noopener">arXiv:2412.08821</a></li>
 <li>Byrnes, S. (2022). Intro to brain-like-AGI safety. LessWrong sequence.</li>
+<li>Chao, P., et al. (2024). JailbreakBench: an open robustness benchmark for jailbreaking large language models. <a href="https://arxiv.org/abs/2404.01318" rel="noopener">arXiv:2404.01318</a></li>
 <li>Damasio, A. (1994). <em>Descartes' Error: Emotion, Reason, and the Human Brain</em>. Putnam.</li>
 <li>Duquenne, P.-A., Schwenk, H., and Sagot, B. (2023). SONAR: sentence-level multimodal and language-agnostic representations. <a href="https://arxiv.org/abs/2308.11466" rel="noopener">arXiv:2308.11466</a></li>
+<li>Frohmann, M., et al. (2024). Segment Any Text: a universal approach for robust, efficient and adaptable sentence segmentation. <a href="https://arxiv.org/abs/2406.16678" rel="noopener">arXiv:2406.16678</a></li>
 <li>Gaier, A., and Ha, D. (2019). Weight agnostic neural networks. NeurIPS. <a href="https://arxiv.org/abs/1906.04358" rel="noopener">arXiv:1906.04358</a></li>
 <li>Gao, T., Yao, X., and Chen, D. (2021). SimCSE: simple contrastive learning of sentence embeddings. <a href="https://arxiv.org/abs/2104.08821" rel="noopener">arXiv:2104.08821</a></li>
 <li>Glukhov, D., et al. (2023). LLM censorship: a machine learning challenge or a computer security problem? <a href="https://arxiv.org/abs/2307.10719" rel="noopener">arXiv:2307.10719</a></li>
@@ -400,7 +508,7 @@
 <li>Zou, A., et al. (2024). Improving alignment and robustness with circuit breakers. <a href="https://arxiv.org/abs/2406.04313" rel="noopener">arXiv:2406.04313</a></li>
 </ul>
 <hr>
-<p class="cite">Cite as: Fahy, E. (2026). <em>A Limbic Layer for Language Models: Concept-Level Guardrails Beneath the Reasoning Layer</em>. Working paper, v0.1, 12 December 2026. Fitness Landscape. https://fitness-landscape.vercel.app/papers/limbic-layer/</p>
+<p class="cite">Cite as: Fahy, E. (2026). <em>A Limbic Layer for Language Models: Concept-Level Guardrails Beneath the Reasoning Layer</em>. Working paper, v0.2, 12 December 2026. Fitness Landscape. https://fitness-landscape.vercel.app/papers/limbic-layer/</p>
 </article>
 </main>
 <footer class="band"><canvas class="foot-field" data-neurons data-seed="77" aria-hidden="true"></canvas><div class="wrap">Fitness Landscape · working papers, not peer reviewed · essays at <a href="https://selectionpressurelab.substack.com">selectionpressurelab.substack.com</a></div></footer>
