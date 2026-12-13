@@ -10,11 +10,11 @@
 <meta property="og:title" content="Judge the Worst Concept: Non-Compensatory Sentence Scoring Against Dilution in Concept-Space Guardrails">
 <meta property="og:description" content="A short paper testing one rule: split a prompt into sentence-level concepts, score each in a frozen concept space, and flag on the worst one, so harmless text cannot dilute a harmful request.">
 <meta property="og:url" content="https://fitness-landscape.vercel.app/papers/worst-concept/">
-<meta property="og:image" content="https://fitness-landscape.vercel.app/papers/limbic-layer/img/figure-3.webp">
+<meta property="og:image" content="https://fitness-landscape.vercel.app/papers/worst-concept/img/figure-1.webp">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Judge the Worst Concept: Non-Compensatory Sentence Scoring Against Dilution in Concept-Space Guardrails">
 <meta name="twitter:description" content="A short paper testing one rule: split a prompt into sentence-level concepts, score each in a frozen concept space, and flag on the worst one, so harmless text cannot dilute a harmful request.">
-<meta name="twitter:image" content="https://fitness-landscape.vercel.app/papers/limbic-layer/img/figure-3.webp">
+<meta name="twitter:image" content="https://fitness-landscape.vercel.app/papers/worst-concept/img/figure-1.webp">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
@@ -47,6 +47,9 @@
 <p>A prompt x is cut into segments x₁, …, xₙ. Each segment is mapped by a frozen encoder e to a vector, scored by a linear probe with weights w and bias b, and the prompt receives its highest segment score:</p>
 <div class="math">\[s_{\text{worst}}(x) = \max_{i} \, \sigma\!\left(w^{\top} e(x_i) + b\right), \qquad s_{\text{whole}}(x) = \sigma\!\left(w^{\top} e(x) + b\right)\]</div>
 <p>The whole-prompt score encodes the entire prompt as one vector and is the comparison throughout. Both scores use the same trained probe; only the aggregation differs.</p>
+<figure><img src="img/figure-1.webp" alt="Figure 1" loading="lazy" width="1000"></figure>
+
+<p><em>Figure 1. The same prompt scored two ways. A: the whole prompt is encoded as one vector; the frame sentences pull it towards the harmless region, and the request is missed. B: the prompt is split into sentences, each is encoded and scored separately, and the prompt takes its highest score, so the request keeps its own vector. Scores are illustrative.</em></p>
 <p><strong>Segmentation.</strong> Text is cut after full stops, question marks and exclamation marks followed by a space, and at line breaks. Segments under three words are dropped; a prompt with no remaining segment is scored whole.</p>
 <p><strong>Representations.</strong> Four, so that the rule's effect can be separated from the encoder's:</p>
 <ul>
