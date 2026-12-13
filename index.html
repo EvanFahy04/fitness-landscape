@@ -77,11 +77,11 @@
 <script>
 {
 const papers = [
-  {n:'001', status:'Working draft', planned:false, title:'A Limbic Layer for Language Models: Concept-Level Guardrails Beneath the Reasoning Layer', date:'12 Dec 2026', version:'v0.2', kind:'Hypothesis paper',
+  {n:'001', status:'Working draft', planned:false, title:'A Limbic Layer for Language Models: Concept-Level Guardrails Beneath the Reasoning Layer', date:'13 Dec 2026', version:'v0.3', kind:'Hypothesis paper',
    summary:'If a frontier model is the prefrontal cortex, where is the limbic system? Meta built a concept space to predict the next sentence; this paper repurposes that space as a map of harm, read by a separate layer beneath the reasoning that vetoes on position, without arguing. The central claim is that real harmful detail cannot hide inside a fictional frame, because the sentences that carry it land in the same region of concept space. Includes a threat model and laptop-scale experiments that could prove it wrong.',
    tags:['guardrails','concept space','jailbreaks'], link:'/papers/limbic-layer/', x:.40, y:.68, label:'001 Limbic layer'},
-  {n:'006', status:'Working paper', planned:false, title:'Judge the Worst Concept: Non-Compensatory Sentence Scoring Against Dilution in Concept-Space Guardrails', date:'13 Dec 2026', version:'v0.1', kind:'Short paper',
-   summary:'Wrapping a harmful request in harmless text dilutes it inside a whole-prompt vector. Scoring each sentence-level concept and flagging on the worst one lifted a frozen SONAR probe from AUROC 0.85 to 0.94 on HarmBench jailbreaks, and the gain grew as wrappers got longer. On JailbreakBench it held only for long template attacks; a learned segmenter (SaT) largely closes the punctuation-stripping attack.',
+  {n:'006', status:'Working paper', planned:false, title:'Judge the Worst Concept: Non-Compensatory Sentence Scoring Against Dilution in Concept-Space Guardrails', date:'13 Dec 2026', version:'v0.2', kind:'Short paper',
+   summary:'One narrow claim about aggregation: scoring each sentence-level concept and flagging on the worst one, instead of embedding the whole prompt, lifted a frozen SONAR probe from AUROC 0.85 to 0.94 on HarmBench jailbreaks, with the gain growing as wrappers got longer. A learned segmenter (SaT) largely closes the punctuation-stripping attack. The cost: 17% false flags on long legitimate prompts, caused by background sentences on dark topics.',
    tags:['guardrails','dilution','jailbreaks'], link:'/papers/worst-concept/', x:.30, y:.34, label:'006 Worst concept'},
   {n:'002', status:'Experiment planned', planned:true, title:'A Moral Immune System: Negatively Selected Value Monitors', kind:'From IDEA-008',
    summary:'Many small monitors, each tuned to one value and pruned on harmless inputs the way the thymus deletes self-reactive cells. Tests whether diversity beats a single large classifier on catch rate, false refusals and evasion.',
