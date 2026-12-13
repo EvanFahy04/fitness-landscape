@@ -40,10 +40,7 @@
 <h2>1. Introduction</h2>
 <p>Many jailbreaks work by surrounding a harmful request with other text: a role-play scene, a persuasive back-story, a page of rules, or a string of optimised tokens. A guardrail that reduces the whole prompt to one vector then judges a blend in which the request is a small part. The longer the wrapper, the more the request is diluted.</p>
 <p>Cheap embedding-based guards are exposed to this. They embed the entire prompt and classify the result (Galinkin and Sablotny, 2024; Ayub and Majumdar, 2024). One such guard, Reflex-Guard, reports catching none of the DrAttack prompts at its default threshold, where the request is split across a longer prompt (Ahmed et al., 2026).</p>
-<p>The alternative rests on a distinction made by the first author while designing this study:</p>
-<blockquote>
-<p>"Whole prompts aren't concepts. Concepts are the parts which can make up a prompt." — Evan Fahy</p>
-</blockquote>
+<p>The alternative treats a prompt not as one unit of meaning but as a sequence of concepts, each of which can be judged on its own.</p>
 <p>If the unit of judgement is the concept, here a sentence, a harmful request keeps its own vector however much text surrounds it. Scoring each concept and taking the maximum makes the decision non-compensatory: harmless sentences cannot vote a harmful one down. This paper isolates that rule. The encoder, probe and training data are held fixed, and only the aggregation changes.</p>
 <p>We ask one question: does judging the worst concept beat judging the whole prompt, and when?</p>
 <h2>2. Method</h2>
